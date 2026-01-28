@@ -288,11 +288,41 @@ export class NetlifyAdapter implements DeployAdapter {
     // Upload the deploy
     const deploy = await this.uploadDeploy(site.id, deployPath);
 
-    // If production, publish it
+    // Wait for deploy to be ready before publishing to production
     if (config.production !== false) {
+      // Poll until deploy is ready (or failed)
+      let current = deploy;
+      let attempts = 0;
+      const maxAttempts = 60; // 2 minutes max
+      
+      while (current.state !== 'ready' && current.state !== 'error' && attempts < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        current = await this.request<NetlifyDeploy>(`/deploys/${deploy.id}`);
+        attempts++;
+      }
+
+      if (current.state === 'error') {
+        throw new DeployModuleError(
+          `Deploy failed: ${current.error_message || 'Unknown error'}`,
+          'DEPLOY_FAILED',
+          'netlify'
+        );
+      }
+
+      if (current.state !== 'ready') {
+        throw new DeployModuleError(
+          'Deploy timed out waiting for ready state',
+          'DEPLOY_TIMEOUT',
+          'netlify'
+        );
+      }
+
+      // Now publish to production
       await this.request(`/sites/${site.id}/deploys/${deploy.id}/restore`, {
         method: 'POST',
       });
+      
+      return this.mapDeploy(current);
     }
 
     return this.mapDeploy(deploy);
