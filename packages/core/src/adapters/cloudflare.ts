@@ -591,7 +591,9 @@ export class CloudflareAdapter implements DeployAdapter {
     return {
       id: project.id,
       name: project.name,
-      url: `https://${project.subdomain}.pages.dev`,
+      url: project.subdomain
+        ? `https://${project.subdomain}.pages.dev`
+        : `https://${project.name}.pages.dev`,
       createdAt: project.created_on,
       updatedAt: project.canonical_deployment?.modified_on || project.created_on,
       domains: project.domains,
@@ -690,21 +692,10 @@ export class CloudflareAdapter implements DeployAdapter {
     if (filesToUpload.length > 0) {
       const buckets = createBuckets(filesToUpload);
 
-      // Upload buckets with limited concurrency
-      const queue = [...buckets];
-      const running: Promise<void>[] = [];
-
-      while (queue.length > 0 || running.length > 0) {
-        while (running.length < BULK_UPLOAD_CONCURRENCY && queue.length > 0) {
-          const bucket = queue.shift()!;
-          const p = this.uploadBucket(jwt, bucket).then(() => {
-            running.splice(running.indexOf(p), 1);
-          });
-          running.push(p);
-        }
-        if (running.length > 0) {
-          await Promise.race(running);
-        }
+      // Upload buckets with limited concurrency using simple batching
+      for (let i = 0; i < buckets.length; i += BULK_UPLOAD_CONCURRENCY) {
+        const batch = buckets.slice(i, i + BULK_UPLOAD_CONCURRENCY);
+        await Promise.all(batch.map(bucket => this.uploadBucket(jwt, bucket)));
       }
     }
 
