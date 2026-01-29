@@ -7,6 +7,10 @@ export * from './capabilities.js';
 export type DeploySource = 'directory' | 'git' | 'docker';
 
 export interface DeployConfig {
+  // Provider
+  /** Which provider to deploy to (e.g., 'netlify', 'cloudflare', 'railway') */
+  provider?: string;
+
   // Source
   /** How to deploy: local directory, git repo, or docker image */
   source: DeploySource;

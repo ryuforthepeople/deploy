@@ -6,6 +6,8 @@ import {
   createNetlifyAdapter,
   createCloudflareAdapter,
   createDeployService,
+  loadConfig,
+  type DeployConfig,
   type DeployResult,
   type Project,
   type LogEntry,
@@ -117,7 +119,7 @@ program
 program
   .command('deploy [directory]')
   .description('Deploy a directory to the specified provider')
-  .option('-p, --provider <provider>', 'Deployment provider', 'netlify')
+  .option('-p, --provider <provider>', 'Deployment provider')
   .option('-n, --name <name>', 'Project name')
   .option('-o, --output <dir>', 'Build output directory (e.g., "dist")')
   .option('-e, --env <vars...>', 'Environment variables (KEY=value)')
@@ -127,11 +129,24 @@ program
     const spinner = ora('Starting deployment...').start();
     
     try {
-      const service = getService(options.provider);
-      const deployPath = path.resolve(directory || '.');
-      const projectName = options.name || path.basename(deployPath);
+      // Load config from deploy.config.json if present
+      const projectDir = path.resolve(directory || '.');
+      const fileConfig = loadConfig(projectDir);
 
-      // Parse env vars
+      if (fileConfig && !options.provider && !options.name) {
+        spinner.text = `Found deploy.config.json`;
+      }
+
+      // CLI flags override config file, config file overrides defaults
+      const provider = options.provider || fileConfig?.provider || 'netlify';
+      const service = getService(provider);
+
+      const deployPath = fileConfig?.path
+        ? path.resolve(fileConfig.path)
+        : projectDir;
+      const projectName = options.name || fileConfig?.name || path.basename(deployPath);
+
+      // Parse env vars (CLI)
       const envVars: Record<string, string> = {};
       if (options.env) {
         for (const env of options.env) {
@@ -142,15 +157,26 @@ program
         }
       }
 
-      spinner.text = `Deploying ${chalk.cyan(projectName)} to ${chalk.magenta(options.provider)}...`;
+      // Merge env vars: config < CLI
+      const mergedEnvVars = {
+        ...fileConfig?.envVars,
+        ...envVars,
+      };
+
+      spinner.text = `Deploying ${chalk.cyan(projectName)} to ${chalk.magenta(provider)}...`;
 
       const result = await service.deploy({
-        source: 'directory',
+        source: fileConfig?.source || 'directory',
         path: deployPath,
         name: projectName,
-        outputDirectory: options.output,
-        envVars: Object.keys(envVars).length > 0 ? envVars : undefined,
-        production: !options.preview,
+        outputDirectory: options.output || fileConfig?.outputDirectory,
+        envVars: Object.keys(mergedEnvVars).length > 0 ? mergedEnvVars : undefined,
+        production: options.preview ? false : (fileConfig?.production ?? true),
+        buildCommand: fileConfig?.buildCommand,
+        installCommand: fileConfig?.installCommand,
+        startCommand: fileConfig?.startCommand,
+        port: fileConfig?.port,
+        region: fileConfig?.region,
       });
 
       if (options.wait && result.status !== 'ready' && result.status !== 'failed') {

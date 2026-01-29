@@ -30,3 +30,6 @@ export { CloudflareAdapter, createCloudflareAdapter } from './adapters/cloudflar
 // Service
 export { DeployService, createDeployService } from './services/deploy.js';
 export type { DeployServiceConfig } from './services/deploy.js';
+
+// Config
+export { loadConfig, writeConfig, CONFIG_FILENAME } from './services/config.js';
