@@ -4,6 +4,7 @@ import ora from 'ora';
 import * as path from 'node:path';
 import {
   createNetlifyAdapter,
+  createCloudflareAdapter,
   createDeployService,
   type DeployResult,
   type Project,
@@ -38,6 +39,7 @@ function getToken(provider: string): string {
       const cfToken = process.env.CLOUDFLARE_API_TOKEN;
       if (!cfToken) {
         console.error(chalk.red('Error: CLOUDFLARE_API_TOKEN not set'));
+        console.log(chalk.gray('Get a token at: https://dash.cloudflare.com/profile/api-tokens'));
         process.exit(1);
       }
       return cfToken;
@@ -55,8 +57,19 @@ function getService(provider: string) {
       return createDeployService({
         adapter: createNetlifyAdapter({ token }),
       });
+    case 'cloudflare': {
+      const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+      if (!accountId) {
+        console.error(chalk.red('Error: CLOUDFLARE_ACCOUNT_ID not set'));
+        console.log(chalk.gray('Find your account ID at: https://dash.cloudflare.com → Workers & Pages → Overview (right sidebar)'));
+        process.exit(1);
+      }
+      return createDeployService({
+        adapter: createCloudflareAdapter({ token, accountId }),
+      });
+    }
     default:
-      console.error(chalk.red(`Provider ${provider} not yet implemented. Use 'netlify'.`));
+      console.error(chalk.red(`Provider ${provider} not yet implemented. Use 'netlify' or 'cloudflare'.`));
       process.exit(1);
   }
 }
