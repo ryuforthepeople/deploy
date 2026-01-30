@@ -42,6 +42,7 @@ interface VercelProject {
 }
 
 interface VercelDeployment {
+  id: string;
   uid: string;
   name: string;
   url: string;
@@ -269,7 +270,7 @@ export class VercelAdapter implements DeployAdapter {
   private mapDeploy(deploy: VercelDeployment): DeployResult {
     const url = deploy.url ? `https://${deploy.url}` : undefined;
     return {
-      id: deploy.uid,
+      id: deploy.id || deploy.uid,
       status: this.mapDeployStatus(deploy.state),
       url: deploy.target === 'production' ? url : undefined,
       previewUrl: url,
@@ -385,7 +386,7 @@ export class VercelAdapter implements DeployAdapter {
     ) {
       await new Promise(resolve => setTimeout(resolve, 2000));
       current = await this.request<VercelDeployment>(
-        `/v13/deployments/${deployment.uid}${this.teamQuery()}`
+        `/v13/deployments/${deployment.id || deployment.uid}${this.teamQuery()}`
       );
       attempts++;
     }
