@@ -1,5 +1,5 @@
 {
-  "name": "@for-the-people/deploy",
+  "name": "@for-the-people-initiative/deploy",
   "scripts": {
     "build": "turbo build",
     "clean": "turbo clean",

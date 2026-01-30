@@ -1,7 +1,7 @@
 {
-  "name": "@for-the-people/deploy-cli",
+  "name": "@for-the-people-initiative/deploy-cli",
   "version": "0.1.0",
-  "description": "CLI for @for-the-people/deploy-core",
+  "description": "CLI for @for-the-people-initiative/deploy-core",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -31,7 +31,7 @@
   "author": "Ryu for the People",
   "license": "MIT",
   "dependencies": {
-    "@for-the-people/deploy-core": "workspace:*",
+    "@for-the-people-initiative/deploy-core": "workspace:*",
     "commander": "^13.0.0",
     "chalk": "^5.4.0",
     "ora": "^8.0.0"

@@ -1,5 +1,5 @@
 {
-  "name": "@for-the-people/deploy-core",
+  "name": "@for-the-people-initiative/deploy-core",
   "version": "0.1.0",
   "description": "Deploy adapter pattern - one command deployment to any provider",
   "type": "module",
